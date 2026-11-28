@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>School Simulator 0.8 — BIG LIFE UPDATE</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#171b24;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+body{height:100dvh}
+#gameMenu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 35%,#435b72 0%,#202c3c 48%,#111821 100%)}
+#menuCard{width:min(440px,94vw);padding:30px 22px;text-align:center;border:1px solid #ffffff30;border-radius:22px;background:#172434eF;box-shadow:0 18px 55px #0009}
+#menuCard h1{font-size:clamp(27px,6vw,42px);margin:8px 0 10px;letter-spacing:1px}
+#menuCard p{color:#c5d3e7;line-height:1.5}
+#playButton{width:min(250px,90%);padding:16px 20px;margin:18px auto 8px;font-size:20px;background:#38875b;border:1px solid #ffffff40}
+#menuSettingsButton{width:min(250px,90%);padding:13px;margin:7px auto;background:#425b76}
+#joystick{display:none;position:absolute;left:18px;bottom:calc(var(--bottom-h) + 14px);width:126px;height:126px;border-radius:50%;background:#253e5c66;border:2px solid #ffffff55;z-index:4;touch-action:none;backdrop-filter:blur(3px)}
+#joyKnob{position:absolute;width:48px;height:48px;left:37px;top:37px;border-radius:50%;background:#dce9f5aa;border:2px solid #fff9;box-shadow:0 2px 8px #0006;pointer-events:none}
+#settingsOverlay{position:fixed;inset:0;z-index:50;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}
+#settingsCard{width:min(430px,96vw);max-height:90dvh;overflow:auto;background:#1d2b3c;border:1px solid #ffffff35;border-radius:18px;padding:22px;text-align:center;box-shadow:0 20px 60px #0009}
+#settingsCard select{width:100%;padding:12px;margin:7px 0 15px;border-radius:9px;background:#344b65;color:white;border:1px solid #ffffff40;font-size:16px}
+#settingsCard label{display:block;text-align:left;color:#dce8f4;margin-top:10px;font-size:14px}
+#gameUI{display:none;flex-direction:column;width:100%;height:100dvh;min-height:0;overflow:hidden;--bottom-h:90px}
+#top{min-height:40px;background:#252d3b;display:flex;align-items:center;justify-content:space-around;gap:5px;padding:5px;font-size:12px;flex-wrap:wrap;flex-shrink:0}
+#needs{min-height:30px;background:#202a38;padding:5px;display:flex;gap:10px;justify-content:space-around;align-items:center;font-size:12px;flex-shrink:0}
+.need{white-space:nowrap}
+canvas{display:block;width:100%;height:auto;flex:1 1 auto;min-height:0;background:#c5c3b7;touch-action:none}
+#extraActions{display:flex;gap:5px;overflow-x:auto;padding:4px 6px;background:#1d2937;flex-shrink:0;scrollbar-width:thin}
+#extraActions button{white-space:nowrap;padding:8px 10px;font-size:11px;background:#425b76}
+#bottom{height:var(--bottom-h);min-height:var(--bottom-h);background:#252d3b;display:flex;justify-content:space-around;align-items:center;gap:5px;padding:4px;flex-shrink:0}
+button{background:#3d5e86;border:0;color:white;border-radius:10px;padding:10px;font-weight:bold;touch-action:manipulation}
+button:active{background:#7699c5}
+#controls{position:absolute;bottom:calc(var(--bottom-h) + 8px);left:10px;display:grid;grid-template-columns:45px 45px 45px;gap:4px;z-index:3}
+#controls button,#interact{background:rgba(45,75,108,.38);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 2px 8px #0002;color:#fff;text-shadow:0 1px 3px #0009}
+#controls button{height:43px;padding:0;font-size:20px;border-radius:12px}
+#interact{position:absolute;bottom:calc(var(--bottom-h) + 18px);right:15px;width:90px;height:65px;z-index:3;font-size:13px}
+#panel{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}
+#window{background:#28364a;border-radius:15px;padding:20px;width:min(440px,100%);max-height:90%;overflow:auto;text-align:center}
+.answer{display:block;width:100%;margin:8px 0;padding:13px}
+#floors{display:flex;gap:3px;overflow-x:auto;max-width:78%}
+#floors button{padding:8px 7px;white-space:nowrap;font-size:11px}
+.small{font-size:12px;color:#c5d3e7}
+#breakBar{display:none;background:#304b40;padding:5px;text-align:center;font-size:12px;flex-shrink:0}
+#breakActions{display:none;position:absolute;top:90px;right:8px;z-index:4;gap:5px;flex-direction:column;max-width:130px}
+#breakActions button{padding:9px;font-size:12px;box-shadow:0 2px 6px #0008}
+#activityMsg{position:absolute;top:125px;left:50%;transform:translateX(-50%);background:#172b25;padding:9px 14px;border-radius:10px;display:none;z-index:5;font-size:12px;text-align:center;max-width:80%}
+#cheatButton{display:none;margin:10px auto;background:#7252a3}
+#cheatProgressWrap{display:none;background:#18212d;border-radius:9px;padding:8px;margin:10px 0}
+#cheatProgress{height:12px;width:0%;background:#69d69a;border-radius:8px}
+#phoneSuspicion{display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;background:#18212deF;border:1px solid #ffffff35;border-radius:12px;padding:8px 12px;width:min(260px,80%);font-size:12px;text-align:center}
+#suspicionTrack{height:9px;background:#394454;border-radius:8px;margin-top:5px;overflow:hidden}#suspicionFill{height:100%;width:0%;background:#e8b34f;border-radius:8px}
+#eventTag{display:none;background:#754b28;padding:6px;text-align:center;font-size:12px;flex-shrink:0}
+.mapHint{font-size:10px;fill:#27313a;font-weight:bold}
+@media (orientation:landscape) and (max-height:520px){
+ #gameUI{--bottom-h:58px}
+ #top{min-height:29px;padding:3px;font-size:10px}
+ #needs{min-height:24px;padding:3px;font-size:10px}
+ #extraActions{padding:2px}
+ #extraActions button{padding:5px 7px;font-size:10px}
+ #bottom{padding:2px}
+ #floors button{padding:5px;font-size:10px}
+ #controls{grid-template-columns:38px 38px 38px;gap:3px;bottom:calc(var(--bottom-h) + 5px);left:7px}
+ #controls button{height:34px;font-size:17px}
+ #interact{bottom:calc(var(--bottom-h) + 8px);right:9px;width:76px;height:48px}
+ #breakActions{top:55px;max-width:115px}
+ #activityMsg{top:70px}
+}
+@media (orientation:portrait){
+ #top{font-size:11px}
+ #needs{gap:4px;font-size:10px}
+ #controls{left:7px}
+ #interact{right:8px}
+}
+#window hr{border:0;border-top:1px solid #ffffff30;margin:14px 0}
+</style>
+</head>
+<body>
+<div id="gameMenu">
+ <div id="menuCard">
+  <div style="font-size:48px">🏫</div>
+  <h1>SCHOOL SIMULATOR</h1>
+  <p>Большое обновление 0.8 — BIG LIFE UPDATE!<br>Учись, заводи друзей, посещай кружки, покупай вещи и исследуй город.</p>
+  <button id="playButton" onclick="startGame()">▶ ИГРАТЬ</button>
+  <button id="menuSettingsButton" onclick="showSettings(true)">⚙ НАСТРОЙКИ</button>
+  <p class="small" id="menuHint">Управление: экранные кнопки или клавиатура</p>
+ </div>
+</div>
+<div id="settingsOverlay"><div id="settingsCard"><h2 id="settingsTitle">⚙ Настройки</h2><label id="languageLabel" for="languageSelect">Язык / Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="ru">Русский</option><option value="en">English</option></select><label id="controlLabel" for="controlSelect">Тип управления</label><select id="controlSelect" onchange="setControlMode(this.value)"><option value="dpad">Кнопки (D-pad)</option><option value="joystick">Джойстик</option><option value="tap">Нажатие по экрану</option><option value="keyboard">Клавиатура</option></select><p class="small" id="controlHelp">Выбери удобный способ передвижения.</p><button onclick="closeSettings()" id="settingsClose">Готово</button></div></div>
+<div id="gameUI">
+<div id="top">
+ <b>SCHOOL SIMULATOR 0.8</b>
+ <span id="day">Понедельник</span>
+ <span id="clock">08:00</span>
+ <span id="grade">Оценки: 0</span>
+</div>
+<div id="needs">
+ <span class="need">🍔 Голод: <b id="hunger">100</b>%</span>
+ <span class="need">💧 Жажда: <b id="thirst">100</b>%</span>
+ <span class="need">⚡ Энергия: <b id="energy">100</b>%</span>
+</div>
+<div id="breakBar">🔔 ПЕРЕМЕНА · Осталось <b id="breakTimerText">10:00</b></div>
+<div id="eventTag"></div>
+<div id="extraActions">
+ <button onclick="showProfile()">👤 Профиль</button>
+ <button onclick="showShop()">🛒 Магазин</button>
+ <button onclick="showInventory()">🎒 Инвентарь</button>
+ <button onclick="showClubs()">⭐ Кружки</button>
+ <button onclick="toggleCity()">🌆 Город</button>
+ <button onclick="showPhone()">📱 Телефон</button>
+ <button onclick="showEvents()">🎭 События</button><button onclick="showQuests()">📜 Задания</button><button onclick="showAchievements()">🏆 Достижения</button>
+</div>
+<canvas id="game"></canvas>
+<div id="controls">
+ <span></span><button data-dir="up">▲</button><span></span>
+ <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+</div>
+<div id="joystick"><div id="joyKnob"></div></div>
+<button id="interact">Действие</button>
+<div id="breakActions">
+ <button onclick="activity('eat')">🍔 Поесть</button>
+ <button onclick="activity('drink')">💧 Попить</button>
+ <button onclick="activity('toilet')">🚻 Туалет</button>
+ <button onclick="activity('rest')">🪑 Отдохнуть</button>
+ <button onclick="activity('talk')">🗣️ Общаться</button>
+</div>
+<div id="activityMsg"></div>
+<div id="phoneSuspicion"><b>👀 Подозрение учителя</b><div id="suspicionTrack"><div id="suspicionFill"></div></div><div id="suspicionText">0%</div></div>
+<div id="bottom">
+ <div id="floors">
+  <button onclick="changeFloor(-1)">Подвал</button>
+  <button onclick="changeFloor(1)">1 этаж</button>
+  <button onclick="changeFloor(2)">2 этаж</button>
+  <button onclick="changeFloor(3)">3 этаж</button>
+  <button onclick="changeFloor(4)">4 этаж</button>
+ </div>
+ <button onclick="showSchedule()" id="scheduleButton">Расписание</button>
+ <button onclick="showSettings(false)" id="gameSettingsButton">⚙</button>
+</div>
+<div id="panel"><div id="window"></div></div>
+
+</div>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+function resize(){
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+ canvas.width=Math.round(w*dpr);
+ canvas.height=Math.round(h*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ draw();
+}
+window.addEventListener("resize",()=>requestAnimationFrame(resize));
+window.addEventListener("orientationchange",()=>setTimeout(resize,180));
+if(window.visualViewport)window.visualViewport.addEventListener("resize",()=>requestAnimationFrame(resize));
+function startGame(){
+ document.getElementById("settingsOverlay").style.display="none";document.getElementById("gameMenu").style.display="none";applyControlMode();
+ document.getElementById("gameUI").style.display="flex";
+ requestAnimationFrame(()=>{resize();player.x=canvas.clientWidth*.5;player.y=canvas.clientHeight*.55;npcs[0].x=canvas.clientWidth*.28;npcs[0].y=canvas.clientHeight*.48;npcs[1].x=canvas.clientWidth*.63;npcs[1].y=canvas.clientHeight*.53;npcs[2].x=canvas.clientWidth*.43;npcs[2].y=canvas.clientHeight*.39;draw();});
+ try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}
+ try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});}catch(e){}
+}
+
+let language=localStorage.getItem("schoolLang")||"ru";
+let controlMode=localStorage.getItem("schoolControl")||"dpad";
+let tapTarget=null,joyPointer=null;
+const translations={
+ ru:{play:"▶ ИГРАТЬ",settings:"⚙ НАСТРОЙКИ",hint:"Управление: экранные кнопки или клавиатура",profile:"👤 Профиль",shop:"🛒 Магазин",inventory:"🎒 Инвентарь",clubs:"⭐ Кружки",city:"🌆 Город",action:"Действие",schedule:"Расписание",hunger:"🍔 Голод:",thirst:"💧 Жажда:",energy:"⚡ Энергия:",settingsTitle:"⚙ Настройки",language:"Язык / Language",control:"Тип управления",help:"Выбери удобный способ передвижения.",done:"Готово",dpad:"Кнопки (D-pad)",joystick:"Джойстик",tap:"Нажатие по экрану",keyboard:"Клавиатура"},
+ en:{play:"▶ PLAY",settings:"⚙ SETTINGS",hint:"Controls: touch buttons or keyboard",profile:"👤 Profile",shop:"🛒 Shop",inventory:"🎒 Inventory",clubs:"⭐ Clubs",city:"🌆 City",action:"Interact",schedule:"Schedule",hunger:"🍔 Hunger:",thirst:"💧 Thirst:",energy:"⚡ Energy:",settingsTitle:"⚙ Settings",language:"Language / Язык",control:"Control type",help:"Choose your preferred movement method.",done:"Done",dpad:"Buttons (D-pad)",joystick:"Joystick",tap:"Tap to move",keyboard:"Keyboard"}
+};
+function applyLanguage(){const t=translations[language]||translations.ru;document.documentElement.lang=language;document.title=language==="en"?"School Simulator 0.6":"School Simulator 0.6";
+ const put=(id,val)=>{const e=document.getElementById(id);if(e)e.textContent=val;};
+ put("playButton",t.play);put("menuSettingsButton",t.settings);put("menuHint",t.hint);put("settingsTitle",t.settingsTitle);put("languageLabel",t.language);put("controlLabel",t.control);put("controlHelp",t.help);put("settingsClose",t.done);put("scheduleButton",t.schedule);put("interact",t.action);
+ const extra=document.querySelectorAll("#extraActions button");[t.profile,t.shop,t.inventory,t.clubs,t.city].forEach((v,i)=>{if(extra[i])extra[i].textContent=v;});
+ const need=document.querySelectorAll("#needs .need");[t.hunger,t.thirst,t.energy].forEach((v,i)=>{if(need[i])need[i].childNodes[0].textContent=v+" ";});
+ const cs=document.getElementById("controlSelect");if(cs){cs.options[0].text=t.dpad;cs.options[1].text=t.joystick;cs.options[2].text=t.tap;cs.options[3].text=t.keyboard;}
+}
+function setLanguage(v){language=v;localStorage.setItem("schoolLang",v);applyLanguage();}
+function setControlMode(v){controlMode=v;localStorage.setItem("schoolControl",v);applyControlMode();}
+function applyControlMode(){const d=document.getElementById("controls"),j=document.getElementById("joystick");d.style.display=controlMode==="dpad"?"grid":"none";j.style.display=controlMode==="joystick"?"block":"none";}
+function showSettings(fromMenu=false){document.getElementById("languageSelect").value=language;document.getElementById("controlSelect").value=controlMode;document.getElementById("settingsOverlay").style.display="flex";document.getElementById("settingsOverlay").dataset.menu=fromMenu?"1":"0";}
+function closeSettings(){const ov=document.getElementById("settingsOverlay"),fromMenu=ov.dataset.menu==="1";ov.style.display="none";if(fromMenu)document.getElementById("gameMenu").style.display="flex";}
+function moveToTap(e){if(controlMode!=="tap"||panel.style.display==="flex")return;const r=canvas.getBoundingClientRect();tapTarget={x:e.clientX-r.left,y:e.clientY-r.top};}
+canvas.addEventListener("pointerdown",moveToTap);
+const joy=document.getElementById("joystick"),knob=document.getElementById("joyKnob");
+function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max;}knob.style.transform=`translate(${dx}px,${dy}px)`;direction={up:dy< -8,down:dy>8,left:dx< -8,right:dx>8};}
+joy.addEventListener("pointerdown",e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);});joy.addEventListener("pointermove",e=>{if(e.pointerId===joyPointer)joyMove(e);});function joyEnd(){joyPointer=null;direction={};knob.style.transform="translate(0,0)";}joy.addEventListener("pointerup",joyEnd);joy.addEventListener("pointercancel",joyEnd);
+applyLanguage();applyControlMode();
+
+const days=["Понедельник","Вторник","Среда","Четверг","Пятница"];
+const schedule=[
+ ["Биология","История","Алгебра","ОБЖ","Русский язык","Физра"],
+ ["Информатика","Физика","Английский язык","История","Геометрия","Литература"],
+ ["Английский язык","История","Алгебра","Музыка","Биология","Алгебра","Физика"],
+ ["Информатика","Труды","Труды","География","Геометрия","Русский язык","Литература"],
+ ["Вероятность и статистика","Английский язык","Физика","География","ИЗО","Русский язык"]
+];
+const roomInfo={
+ "Биология":[1,0,0],"История":[1,1,0],"Алгебра":[1,2,0],"ОБЖ":[1,3,0],
+ "Русский язык":[2,0,0],"Физра":[2,1,0],"Информатика":[2,2,0],"Физика":[2,3,0],
+ "Английский язык":[3,0,0],"Геометрия":[3,1,0],"Литература":[3,2,0],"Музыка":[3,3,0],
+ "Труды":[4,0,0],"География":[4,1,0],"ИЗО":[4,2,0],"Вероятность и статистика":[4,3,0]
+};
+const questions={
+ "Биология":[
+  ["Какая часть растения поглощает воду?","Корень","Лист","Цветок",0],
+  ["Как называется процесс создания органических веществ на свету?","Фотосинтез","Дыхание","Испарение",0],
+  ["Какой орган перекачивает кровь?","Сердце","Лёгкие","Печень",0]],
+ "История":[
+  ["В каком году началась Вторая мировая война?","1939","1941","1914",0],
+  ["Как назывался древний город в Египте?","Мемфис","Рим","Афины",0],
+  ["Кто был первым императором Рима?","Август","Цезарь","Нерон",0]],
+ "Алгебра":[
+  ["Сколько будет 7 × 8?","56","54","64",0],
+  ["Реши: 15 + 27","42","41","43",0],
+  ["Чему равен квадрат числа 6?","36","12","24",0]],
+ "ОБЖ":[
+  ["Какой номер службы спасения в Европе?","112","101","911",0],
+  ["Что нужно сделать при пожарной тревоге?","Спокойно эвакуироваться","Спрятаться","Пользоваться лифтом",0],
+  ["Где безопаснее переходить дорогу?","По пешеходному переходу","Между машинами","В любом месте",0]],
+ "Русский язык":[
+  ["Сколько гласных букв в русском алфавите?","10","8","12",0],
+  ["Какой частью речи является слово «быстро»?","Наречие","Существительное","Глагол",0],
+  ["Как пишется слово: ...рог?","Порог","Парог","Порок",0]],
+ "Физра":[
+  ["Как называется бег на короткие дистанции?","Спринт","Марафон","Эстафета",0],
+  ["Сколько игроков одной команды на футбольном поле?","11","10","12",0],
+  ["Как называется разминка перед тренировкой?","Подготовительная","Завершающая","Силовая",0]],
+ "Информатика":[
+  ["Что является устройством ввода?","Клавиатура","Монитор","Колонка",0],
+  ["Сколько бит в одном байте?","8","4","16",0],
+  ["Что такое браузер?","Программа для сайтов","Операционная система","Игра",0]],
+ "Физика":[
+  ["В каких единицах измеряется сила?","Ньютон","Ватт","Метр",0],
+  ["Какова скорость света примерно?","300 000 км/с","300 км/с","30 000 км/с",0],
+  ["Что притягивает предметы к Земле?","Гравитация","Трение","Магнетизм",0]],
+ "Английский язык":[
+  ["Как переводится Apple?","Яблоко","Груша","Апельсин",0],
+  ["Как будет «школа»?","School","House","Book",0],
+  ["Как переводится слово Water?","Вода","Огонь","Земля",0]],
+ "Геометрия":[
+  ["Сколько градусов в прямом угле?","90","45","180",0],
+  ["Сколько сторон у шестиугольника?","6","5","8",0],
+  ["Сумма углов треугольника?","180°","90°","360°",0]],
+ "Литература":[
+  ["Кто написал «Евгения Онегина»?","Пушкин","Толстой","Гоголь",0],
+  ["Кто автор «Муму»?","Тургенев","Чехов","Пушкин",0],
+  ["Что такое басня?","Поучительный рассказ","Роман","Сказка о животных",0]],
+ "Музыка":[
+  ["Сколько нот в основной музыкальной гамме?","7","5","8",0],
+  ["Как называется человек, управляющий оркестром?","Дирижёр","Композитор","Певец",0],
+  ["Какой инструмент имеет клавиши?","Пианино","Скрипка","Труба",0]],
+ "Труды":[
+  ["Как называется инструмент для измерения длины?","Линейка","Молоток","Пила",0],
+  ["Для чего нужен молоток?","Забивать гвозди","Резать бумагу","Измерять",0],
+  ["Как называется материал из дерева?","Древесина","Пластик","Стекло",0]],
+ "География":[
+  ["Самый большой океан?","Тихий","Атлантический","Индийский",0],
+  ["Столица Германии?","Берлин","Мюнхен","Гамбург",0],
+  ["На каком материке находится Египет?","Африка","Европа","Австралия",0]],
+ "ИЗО":[
+  ["Какие цвета являются основными в живописи?","Красный, жёлтый, синий","Чёрный, белый, серый","Зелёный, оранжевый, фиолетовый",0],
+  ["Как называется изображение природы?","Пейзаж","Портрет","Натюрморт",0],
+  ["Что используют для рисования акварелью?","Кисть","Молоток","Линейку",0]],
+ "Вероятность и статистика":[
+  ["Какова вероятность выпадения орла при броске монеты?","50%","25%","100%",0],
+  ["Среднее чисел 2, 4 и 6?","4","5","3",0],
+  ["Сколько исходов у обычного кубика?","6","4","8",0]]
+};
+
+let dayIndex=0,lesson=0,grades=[],floor=1;
+let player={x:50,y:280},direction={};
+let active=false,remaining=600,lessonTimer=null;
+let currentQuestions=[],questionIndex=0;
+let breakActive=false,breakRemaining=600,breakTimer=null;
+let hunger=100,thirst=100,energy=100;
+let messageTimer=null;
+let weekNumber=1,weekGrades=[];
+let guardAway=false,guardAwaySeconds=0;
+let eventType=null,eventStage=0,eventSeconds=0;
+let cheating=false,cheatSeconds=0,cheatTimer=null,currentSubject="";
+let pendingEvent=null;
+// Новые системы версии 0.5
+let money=120,reputation=0,friendship=0,cityMode=false,schoolDays=0;
+let inventory={sandwich:1,water:1,notebook:1};
+let clubPoints={sport:0,art:0,science:0,music:0};
+let npcs=[
+ {name:"Аня",x:canvas.clientWidth*.28,y:canvas.clientHeight*.48,color:"#c75b75",friend:0,line:"Привет! Как тебе сегодняшний день?"},
+ {name:"Максим",x:canvas.clientWidth*.63,y:canvas.clientHeight*.53,color:"#4c9b78",friend:0,line:"После уроков собираемся во дворе."},
+ {name:"Даня",x:canvas.clientWidth*.43,y:canvas.clientHeight*.39,color:"#bd914b",friend:0,line:"Ты уже записался в кружок?"}
+];
+let citySpot="",weekendDay=0,weekendMode=false;
+function saveGame(){
+ try{localStorage.setItem("schoolSimulator05",JSON.stringify({money,reputation,friendship,inventory,clubPoints,schoolDays,weekNumber,dayIndex,lesson,grades,weekGrades,hunger,thirst,energy}));}catch(e){}
+}
+function loadGame(){
+ try{const d=JSON.parse(localStorage.getItem("schoolSimulator05")||"null");if(!d)return;
+ money=Number(d.money??money);reputation=Number(d.reputation??0);friendship=Number(d.friendship??0);
+ inventory=d.inventory||inventory;clubPoints=d.clubPoints||clubPoints;schoolDays=Number(d.schoolDays||0);
+ weekNumber=Number(d.weekNumber||1);dayIndex=Math.min(4,Number(d.dayIndex||0));lesson=Number(d.lesson||0);
+ grades=d.grades||[];weekGrades=d.weekGrades||[];hunger=Number(d.hunger??100);thirst=Number(d.thirst??100);energy=Number(d.energy??100);
+ }catch(e){}
+}
+loadGame();
+
+const panel=document.getElementById("panel");
+const win=document.getElementById("window");
+
+function roomPosition(subject){
+ const info=roomInfo[subject];
+ return info?{floor:info[0],x:info[1]*115+45,y:100}:null;
+}
+function changeFloor(f){
+ floor=Math.max(-1,Math.min(4,f));
+ player.x=50;player.y=canvas.clientHeight*.55;
+ draw();
+}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h)return;
+ ctx.clearRect(0,0,w,h);
+ if(cityMode){drawCity(w,h);drawPerson(player.x,player.y,"#2766bd","#e4b996",false);return;}
+ // Детализированные материалы: плитка, швы, потёртости и мягкие тени
+ const basement=floor===-1;
+ const wall=ctx.createLinearGradient(0,0,0,h);wall.addColorStop(0,basement?"#77828c":"#b9c6c9");wall.addColorStop(.30,basement?"#9aa4aa":"#e8e2d5");wall.addColorStop(1,basement?"#59636d":"#c9c4b8");ctx.fillStyle=wall;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle=basement?"#aab2b8":"#eee9df";ctx.fillRect(0,h*.31,w,h*.39);
+ // Плиточный пол с чередованием оттенков и бликами
+ const tileW=42,tileH=34;for(let yy=h*.31,row=0;yy<h*.70;yy+=tileH,row++){for(let xx=0,col=0;xx<w;xx+=tileW,col++){ctx.fillStyle=((row+col)%2===0)?(basement?"#aeb4b8":"#dedbd2"):(basement?"#9da5aa":"#d5d1c8");ctx.fillRect(xx+1,yy+1,tileW-2,tileH-2);ctx.fillStyle="#ffffff22";ctx.fillRect(xx+3,yy+3,tileW-6,2);}}
+ ctx.fillStyle=basement?"#555e66":"#747d80";ctx.fillRect(0,h*.28,w,9);ctx.fillStyle="#ffffff35";ctx.fillRect(0,h*.28,w,2);ctx.fillStyle=basement?"#59636b":"#8b8d89";ctx.fillRect(0,h*.72,w,8);
+ // Плинтус, настенные панели и лёгкие царапины
+ for(let x=0;x<w;x+=78){ctx.fillStyle="#0000000c";ctx.fillRect(x,h*.08,2,h*.17);ctx.fillStyle="#ffffff20";ctx.fillRect(x+3,h*.09,1,h*.15);}
+ ctx.strokeStyle="#ffffff20";ctx.lineWidth=1;for(let y=h*.33;y<h*.70;y+=tileH){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ if(floor===-1){
+  ctx.fillStyle="#d2d5d8";ctx.font="bold 15px Arial";ctx.fillText("ПОДВАЛ · РАЗДЕВАЛКА",14,22);
+  for(let i=0;i<10;i++){
+   const x=15+i*(w-40)/10;
+   ctx.fillStyle=i%2?"#45637b":"#58778b";ctx.fillRect(x,42,Math.max(22,(w-55)/12),78);
+   ctx.fillStyle="#dce5ed";ctx.fillRect(x+5,49,Math.max(12,(w-75)/12),5);
+   ctx.fillStyle="white";ctx.font="10px Arial";ctx.fillText(String(i+1),x+7,112);
+  }
+  ctx.fillStyle="#806d58";ctx.fillRect(w*.24,h*.48,w*.52,24);
+  ctx.fillStyle="#252b32";ctx.font="bold 11px Arial";ctx.fillText("СКАМЬЯ",w*.45,h*.48+16);
+  ctx.fillStyle="#315f45";ctx.fillRect(w*.68,h*.78,Math.max(70,w*.25),34);
+  ctx.fillStyle="white";ctx.fillText("ВЫХОД КО ДВОРУ",w*.69,h*.80+13);
+ }else{
+  const rooms=Object.keys(roomInfo).filter(s=>roomInfo[s][0]===floor);
+  rooms.forEach((name,i)=>{
+   const x=8+(i%4)*(w/4),y=i<4?8:h*.74,rw=w/4-13,rh=h*.22;
+   ctx.fillStyle="#eee9dc";ctx.fillRect(x,y,rw,rh);
+   ctx.strokeStyle="#747a7d";ctx.lineWidth=3;ctx.strokeRect(x,y,rw,rh);
+   ctx.fillStyle="#9ac7d8";ctx.fillRect(x+8,y+7,Math.max(20,rw*.30),7);
+   ctx.fillStyle="#604a35";ctx.fillRect(x+rw*.35,y+rh*.48+7,Math.max(17,rw*.23),4);ctx.fillStyle="#b58e63";ctx.fillRect(x+rw*.35,y+rh*.48,Math.max(17,rw*.23),8);ctx.fillStyle="#e4c89e";ctx.fillRect(x+rw*.35+3,y+rh*.48+2,Math.max(10,rw*.23-6),2);
+   ctx.fillStyle="#795b40";ctx.fillRect(x+rw-18,y+rh-20,14,20);ctx.fillStyle="#b78d62";ctx.fillRect(x+rw-16,y+rh-18,10,4);
+   ctx.fillStyle="#28313b";ctx.font="bold 10px Arial";ctx.fillText(name,x+6,y+rh*.35,rw-10);
+  });
+  for(let i=0;i<Math.max(4,Math.floor(w/42));i++){
+   const x=8+i*42;ctx.fillStyle="#58788c";ctx.fillRect(x,h*.32,30,24);
+   ctx.strokeStyle="#344e61";ctx.strokeRect(x,h*.32,30,24);
+   ctx.fillStyle="#d5e3eb";ctx.fillRect(x+24,h*.40,2,4);
+  }
+  if(floor===1){
+   ctx.fillStyle="#d8e5df";ctx.fillRect(8,h*.77,w*.23,h*.19);
+   ctx.strokeStyle="#537465";ctx.strokeRect(8,h*.77,w*.23,h*.19);
+   ctx.fillStyle="#263a30";ctx.font="bold 10px Arial";ctx.fillText("СТОЛОВАЯ",15,h*.81);
+   ctx.fillStyle="#b7c9d1";ctx.fillRect(w*.27,h*.77,w*.19,h*.19);
+   ctx.strokeStyle="#647b86";ctx.strokeRect(w*.27,h*.77,w*.19,h*.19);
+   ctx.fillStyle="#26333a";ctx.fillText("ТУАЛЕТ",w*.29,h*.81);
+   ctx.fillStyle="#806d58";ctx.fillRect(w*.50,h*.82,w*.16,13);
+   ctx.fillStyle="#26333a";ctx.fillText("ЛАВОЧКА",w*.51,h*.81);
+   ctx.fillStyle="#d5c7a7";ctx.fillRect(w*.72,h*.77,w*.25,h*.19);
+   ctx.strokeStyle="#725c3d";ctx.strokeRect(w*.72,h*.77,w*.25,h*.19);
+   ctx.fillStyle="#342d22";ctx.fillText("ВАХТА / ВЫХОД",w*.74,h*.81);
+   if(!guardAway){drawPerson(w*.83,h*.88,"#263e55","#d9ad8c",true);ctx.fillStyle="#202a35";ctx.font="9px Arial";ctx.fillText("ОХРАНА",w*.79,h*.95);}
+   else{ctx.fillStyle="#23633c";ctx.font="bold 10px Arial";ctx.fillText("ОХРАННИК ОТОШЁЛ",w*.73,h*.95);}
+  }
+  if(floor===2){
+   ctx.fillStyle="#c8d9d0";ctx.fillRect(w*.70,h*.77,w*.27,h*.19);
+   ctx.strokeStyle="#4d765d";ctx.strokeRect(w*.70,h*.77,w*.27,h*.19);
+   ctx.fillStyle="#21392a";ctx.font="bold 10px Arial";ctx.fillText("КОМНАТА УКРЫТИЯ",w*.72,h*.81);
+  }
+  ctx.fillStyle="#777d83";ctx.fillRect(w-60,h*.43,48,h*.15);
+  ctx.strokeStyle="#d7dadd";
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(w-58,h*.445+i*7);ctx.lineTo(w-14,h*.445+i*7);ctx.stroke();}
+  ctx.fillStyle="#fff";ctx.font="9px Arial";ctx.fillText("ЛЕСТНИЦА",w-62,h*.61);
+  if(floor===1 && eventType==="fire" && eventStage===1){
+   ctx.fillStyle="#d6e8d9";ctx.fillRect(w*.48,h*.77,w*.19,h*.19);
+   ctx.strokeStyle="#39764c";ctx.strokeRect(w*.48,h*.77,w*.19,h*.19);
+   ctx.fillStyle="#1f4b2c";ctx.font="bold 10px Arial";ctx.fillText("СБОР КЛАССА",w*.50,h*.81);
+  }
+ }
+ if(floor===1){npcs.forEach(n=>drawPerson(n.x,n.y,n.color,"#e4b996",false));}
+ drawPerson(player.x,player.y,"#2766bd","#e4b996",false);
+}
+function drawCity(w,h){
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#79a9c7");sky.addColorStop(.65,"#c7d7d4");sky.addColorStop(1,"#8bb27e");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // distant skyline
+ for(let i=0;i<8;i++){const bx=i*w/7-18,bh=h*(.20+(i%3)*.045);ctx.fillStyle=i%2?"#84949b":"#9aa7a7";ctx.fillRect(bx,h*.22-bh*.45,48,bh);ctx.fillStyle="#d8cda9";for(let wy=h*.24-bh*.4;wy<h*.22+bh*.4;wy+=17)for(let wx=bx+7;wx<bx+43;wx+=16){ctx.fillStyle="#d7e8e8";ctx.fillRect(wx,wy,8,9);}}
+ ctx.fillStyle="#719a70";ctx.fillRect(0,h*.68,w,h*.32);
+ // road, sidewalks, dashed lane and paving stones
+ ctx.fillStyle="#626b73";ctx.fillRect(0,h*.43,w,h*.25);ctx.fillStyle="#b9b6a8";ctx.fillRect(0,h*.41,w,h*.025);ctx.fillRect(0,h*.68,w,h*.025);ctx.fillStyle="#e9dfc1";for(let x=12;x<w;x+=62)ctx.fillRect(x,h*.545,30,3);
+ for(let x=0;x<w;x+=28){ctx.fillStyle="#ffffff12";ctx.fillRect(x,h*.70,26,2);}
+ // trees along the street
+ for(let i=0;i<5;i++){const tx=(i+.5)*w/5,ty=h*.38;ctx.fillStyle="#70553c";ctx.fillRect(tx-4,ty+10,8,34);ctx.fillStyle=i%2?"#3d8053":"#4e925c";ctx.beginPath();ctx.arc(tx,ty,17,0,Math.PI*2);ctx.fill();ctx.fillStyle="#83b875";ctx.beginPath();ctx.arc(tx-6,ty-5,7,0,Math.PI*2);ctx.fill();}
+ const spots=[{x:w*.16,y:h*.58,w:w*.2,label:"🏠 ДОМ",color:"#b77d58"},{x:w*.49,y:h*.58,w:w*.2,label:"🛒 МАГАЗИН",color:"#548eaa"},{x:w*.82,y:h*.58,w:w*.2,label:"🌳 ПАРК",color:"#4b8853"}];
+ spots.forEach(a=>{ctx.fillStyle="#00000030";ctx.fillRect(a.x-a.w/2+4,a.y-30,a.w,65);ctx.fillStyle=a.color;ctx.fillRect(a.x-a.w/2,a.y-34,a.w,65);ctx.fillStyle="#ffffff35";ctx.fillRect(a.x-a.w/2+4,a.y-30,a.w-8,4);ctx.fillStyle="#d9e6e9";ctx.fillRect(a.x-9,a.y-22,18,19);ctx.fillStyle="#725d48";ctx.fillRect(a.x-6,a.y+7,12,24);ctx.fillStyle="white";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(a.label,a.x,a.y+48);});ctx.textAlign="left";
+ ctx.fillStyle="#233342";ctx.font="bold 14px Arial";ctx.fillText("ГОРОД · СВОБОДНОЕ ВРЕМЯ",12,20);
+}
+function wanderNPCs(){if(cityMode||floor!==1||active||breakActive)return;const w=canvas.clientWidth,h=canvas.clientHeight;npcs.forEach(n=>{n.x=Math.max(20,Math.min(w-20,n.x+(Math.random()-.5)*16));n.y=Math.max(h*.36,Math.min(h*.68,n.y+(Math.random()-.5)*12));});draw();}
+setInterval(wanderNPCs,1800);
+
+function drawPerson(x,y,shirt,skin,isGuard){
+ ctx.fillStyle="#0004";ctx.beginPath();ctx.ellipse(x,y+13,12,5,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#28313d";ctx.lineWidth=4;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(x-4,y+4);ctx.lineTo(x-6,y+12);ctx.moveTo(x+4,y+4);ctx.lineTo(x+6,y+12);ctx.stroke();
+ ctx.fillStyle="#172536";ctx.fillRect(x-8,y-6,16,15);ctx.fillStyle=shirt;ctx.fillRect(x-7,y-5,14,13);ctx.fillStyle="#ffffff38";ctx.fillRect(x-5,y-4,3,10);
+ ctx.strokeStyle=skin;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-7,y-2);ctx.lineTo(x-11,y+5);ctx.moveTo(x+7,y-2);ctx.lineTo(x+11,y+5);ctx.stroke();
+ ctx.fillStyle=skin;ctx.beginPath();ctx.arc(x,y-11,6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=isGuard?"#34302c":"#47352c";ctx.beginPath();ctx.arc(x,y-13,6,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#202020";ctx.fillRect(x-3,y-12,1.5,1.5);ctx.fillRect(x+2,y-12,1.5,1.5);
+}
+function move(){
+ if(panel.style.display==="flex")return;
+ const speed=3;
+ if(controlMode==="tap"&&tapTarget){const dx=tapTarget.x-player.x,dy=tapTarget.y-player.y,len=Math.hypot(dx,dy);if(len<speed+1)tapTarget=null;else{player.x+=dx/len*speed;player.y+=dy/len*speed;}}
+ if(direction.up)player.y-=speed;
+ if(direction.down)player.y+=speed;
+ if(direction.left)player.x-=speed;
+ if(direction.right)player.x+=speed;
+ player.x=Math.max(12,Math.min(canvas.clientWidth-12,player.x));
+ player.y=Math.max(12,Math.min(canvas.clientHeight-12,player.y));
+ draw();
+}
+setInterval(move,30);
+
+document.querySelectorAll("[data-dir]").forEach(b=>{
+ const d=b.dataset.dir;
+ b.addEventListener("pointerdown",e=>{e.preventDefault();direction[d]=true;});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>direction[d]=false));
+});
+window.addEventListener("keydown",e=>{
+ const keys={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+ if(keys[e.key])direction[keys[e.key]]=true;
+});
+window.addEventListener("blur",()=>{direction={};});
+window.addEventListener("keyup",e=>{
+ const keys={ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"};
+ if(keys[e.key])direction[keys[e.key]]=false;
+});
+
+function openPanel(html){win.innerHTML=html;panel.style.display="flex";}
+function closePanel(){panel.style.display="none";}
+function showSchedule(){
+ let html="<h2>Расписание</h2>";
+ days.forEach((d,i)=>{html+=`<h3>${d}</h3><p>${schedule[i].map((s,j)=>(j+1)+". "+s).join("<br>")}</p>`;});
+ html+='<button onclick="closePanel()">Закрыть</button>';openPanel(html);
+}
+function interact(){
+ if(cityMode){interactCity();return;}
+ if(active||breakActive)return;
+ if(floor===1){const npc=npcs.find(n=>Math.hypot(player.x-n.x,player.y-n.y)<42);if(npc){talkToNPC(npc);return;}}
+ if(lesson>=schedule[dayIndex].length){endDay();return;}
+ const subject=schedule[dayIndex][lesson],pos=roomPosition(subject);
+ if(!pos)return;
+ if(floor!==pos.floor){
+  openPanel(`<h2>Твой следующий урок</h2><p>${subject}</p><p>Кабинет находится на ${pos.floor} этаже.</p><button onclick="closePanel()">Понятно</button>`);return;
+ }
+ const rooms=Object.keys(roomInfo).filter(s=>roomInfo[s][0]===floor);
+ const idx=rooms.indexOf(subject),w=canvas.clientWidth;
+ const x=12+(idx%4)*(w/4);
+ const near=Math.abs(player.x-(x+w/8))<100&&Math.abs(player.y-canvas.clientHeight*.5)<170;
+ if(!near){
+  openPanel(`<h2>${subject}</h2><p>Найди нужный кабинет на этаже и подойди к нему.</p><button onclick="closePanel()">Закрыть</button>`);return;
+ }
+ startLesson(subject);
+}
+document.getElementById("interact").onclick=interact;
+
+function startLesson(subject){
+ currentSubject=subject;active=true;remaining=600;questionIndex=0;
+ currentQuestions=[...questions[subject]];
+ openPanel(`<h2>${subject}</h2><p>У тебя есть 10 минут реального времени!</p><p>Ответь на 3 вопроса.</p><h3 id="timer">10:00</h3><button onclick="beginQuestions()">Начать задание</button><button id="cheatButton" style="display:inline-block" onclick="startCheating()">📱 Списать с телефона</button>`);
+ lessonTimer=setInterval(()=>{
+  if(!active)return;
+  remaining--;
+  const t=document.getElementById("timer");
+  if(t)t.textContent=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
+  if(remaining<=0)finishLesson(false);
+ },1000);
+}
+function beginQuestions(){showQuestion();}
+function showQuestion(){
+ if(!active)return;
+ if(questionIndex>=currentQuestions.length){finishLesson(true);return;}
+ const q=currentQuestions[questionIndex];
+ let html=`<h2>Задание ${questionIndex+1}/3</h2><p>${q[0]}</p><p class="small">Осталось: ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,"0")}</p>`;
+ for(let i=1;i<=3;i++)html+=`<button class="answer" onclick="answerQuestion(${i-1})">${q[i]}</button>`;
+ html+=`<button id="cheatButton" style="display:inline-block" onclick="startCheating()">📱 Списать с телефона (ГДЗ)</button>
+ <div id="cheatProgressWrap" style="display:none;background:#18212d;border-radius:9px;padding:8px;margin:10px 0"><p>Открываем ГДЗ… не привлекай внимание!</p><div style="background:#394454;border-radius:8px"><div id="cheatProgress" style="height:12px;width:0%;background:#69d69a;border-radius:8px"></div></div><p id="cheatPercent">0%</p></div>`;
+ win.innerHTML=html;
+}
+
+function startCheating(){
+ if(!active||cheating)return;
+ cheating=true;cheatSeconds=0;
+ const btn=document.getElementById("cheatButton"),wrap=document.getElementById("cheatProgressWrap");
+ if(btn)btn.style.display="none";
+ if(wrap)wrap.style.display="block";
+ cheatTimer=setInterval(()=>{
+  if(!active||!cheating){clearInterval(cheatTimer);return;}
+  cheatSeconds++;
+  const pct=Math.min(100,cheatSeconds*5);
+  const bar=document.getElementById("cheatProgress"),label=document.getElementById("cheatPercent");
+  if(bar)bar.style.width=pct+"%";if(label)label.textContent=pct+"%";
+  if(Math.random()<0.012){clearInterval(cheatTimer);cheating=false;finishLesson(false,true);return;}
+  if(cheatSeconds>=20){
+   clearInterval(cheatTimer);cheating=false;
+   questionIndex=currentQuestions.length;finishLesson(true);
+  }
+ },1000);
+}
+
+function answerQuestion(n){
+ if(!active)return;
+ if(n!==currentQuestions[questionIndex][4]){
+  openPanel(`<h2>Неверный ответ!</h2><p>Попробуй ещё раз.</p><button onclick="showQuestion()">Продолжить</button>`);return;
+ }
+ questionIndex++;showQuestion();
+}
+function finishLesson(success,caught=false){
+ if(!active)return;
+ active=false;clearInterval(lessonTimer);clearInterval(cheatTimer);cheating=false;
+ const subject=schedule[dayIndex][lesson],grade=caught?2:(success?5:2);
+ grades.push({subject,grade});weekGrades.push({subject,grade});document.getElementById("grade").textContent="Оценки: "+grades.length;saveGame();
+ lesson++;
+ openPanel(`<h2>Урок окончен!</h2><h1 style="color:${grade===5?"#54df83":"#ff7777"}">${grade}</h1><p>${caught?"Учитель заметил телефон! За списывание поставлена двойка.":(success?"Ты выполнил задание!":"Время закончилось!")}</p><p>Теперь начинается перемена на 10 минут.</p><button onclick="closePanel();startBreak()">Начать перемену</button>`);
+}
+
+function updateNeeds(){
+ document.getElementById("hunger").textContent=Math.round(hunger);
+ document.getElementById("thirst").textContent=Math.round(thirst);
+ document.getElementById("energy").textContent=Math.round(energy);
+}
+function showActivityMessage(text){
+ const el=document.getElementById("activityMsg");
+ el.textContent=text;el.style.display="block";
+ clearTimeout(messageTimer);
+ messageTimer=setTimeout(()=>el.style.display="none",2200);
+}
+function activity(type){
+ if(!breakActive)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ const near=(x,y,range=65)=>Math.hypot(player.x-x,player.y-y)<range;
+ if(type==="eat"||type==="drink"){
+  if(floor!==1||!near(w*.12,h*.865,90)){showActivityMessage("Сначала подойди к столовой на 1 этаже.");return;}
+  if(type==="eat"){
+   if(breakRemaining<110){showActivityMessage("На перемене не хватит времени поесть.");return;}
+   hunger=Math.min(100,hunger+35);consumeBreakTime(110);
+   showActivityMessage("🍔 Ты поел в столовой. Потрачено 1 минута 50 секунд.");
+  }else{
+   if(breakRemaining<10){showActivityMessage("Перемена почти закончилась.");return;}
+   thirst=Math.min(100,thirst+40);consumeBreakTime(10);
+   showActivityMessage("💧 Ты попил в столовой. Потрачено 10 секунд.");
+  }
+ }else if(type==="toilet"){
+  if(floor!==1||!near(w*.365,h*.865,85)){showActivityMessage("Сначала подойди к туалету на 1 этаже.");return;}
+  if(breakRemaining<15){showActivityMessage("Не хватает времени на перемене.");return;}
+  consumeBreakTime(15);showActivityMessage("🚻 Ты сходил в туалет. Потрачено 15 секунд.");
+ }else if(type==="rest"){
+  if(floor!==1||!near(w*.58,h*.865,85)){showActivityMessage("Найди лавочку на 1 этаже.");return;}
+  if(breakRemaining<60){showActivityMessage("Не хватает времени отдохнуть.");return;}
+  energy=Math.min(100,energy+30);consumeBreakTime(60);showActivityMessage("🪑 Ты отдохнул на лавочке. Потрачена 1 минута.");
+ }else if(type==="talk"){
+  if(!breakRemaining)return;
+  energy=Math.min(100,energy+5);consumeBreakTime(30);showActivityMessage("🗣️ Ты пообщался с одноклассниками. Потрачено 30 секунд.");
+ }
+ updateNeeds();
+}
+function consumeBreakTime(seconds){
+ breakRemaining=Math.max(0,breakRemaining-seconds);updateBreakClock();
+ if(breakRemaining<=0)finishBreak();
+}
+function updateBreakClock(){
+ const m=Math.floor(breakRemaining/60),s=breakRemaining%60;
+ const el=document.getElementById("breakTimerText");if(el)el.textContent=m+":"+String(s).padStart(2,"0");
+}
+function startBreak(){
+ if(breakActive)return;
+ breakActive=true;breakRemaining=600;
+ guardAway=false;guardAwaySeconds=0;
+ if(Math.random()<0.22){guardAway=true;guardAwaySeconds=60;showActivityMessage("Охранник отошёл по делам примерно на минуту!");}
+ if(pendingEvent&&!eventType){
+  eventType=pendingEvent;pendingEvent=null;
+  if(eventType==="fire"){eventStage=0;eventSeconds=120;showSchoolEvent("fire");}
+  else{eventStage=0;eventSeconds=90;showSchoolEvent("collectors");}
+ }
+ document.getElementById("breakActions").style.display="flex";
+ document.getElementById("breakBar").style.display="block";
+ document.getElementById("breakTimerText").textContent="10:00";
+ breakTimer=setInterval(()=>{
+  breakRemaining--;
+  if(guardAway){guardAwaySeconds--;if(guardAwaySeconds<=0){guardAway=false;showActivityMessage("Охранник вернулся на пост.");}}
+  if(eventType){eventSeconds--;if(eventSeconds<=0)failSchoolEvent();}
+  const m=Math.floor(breakRemaining/60),s=breakRemaining%60;
+  document.getElementById("breakTimerText").textContent=m+":"+String(s).padStart(2,"0");
+  if(breakRemaining%60===0){
+   hunger=Math.max(0,hunger-2);
+   thirst=Math.max(0,thirst-3);
+   energy=Math.max(0,energy-1);
+   updateNeeds();
+  }
+  if(breakRemaining<=0)finishBreak();
+ },1000);
+}
+
+function showSchoolEvent(type){
+ const tag=document.getElementById("eventTag");tag.style.display="block";
+ if(type==="fire"){
+  tag.textContent="🚨 ПОЖАРНАЯ ТРЕВОГА! В раздевалку за одеждой, затем к месту сбора на улице!";
+  openPanel(`<h2>🚨 Пожарная тревога!</h2><p>Спустись в подвал, подойди к шкафчикам и оденься. Затем выйди во двор к месту сбора, где ждёт класс.</p><p>На выполнение 2 минуты.</p><button onclick="closePanel()">Понятно, бегу!</button>`);
+ }else{
+  tag.textContent="⚠️ В ШКОЛЕ КОЛЛЕКТОРЫ! Найди комнату укрытия на 2 этаже!";
+  openPanel(`<h2>⚠️ Неожиданное событие!</h2><p>В школу пришли коллекторы. Быстро доберись до специальной комнаты укрытия на 2 этаже.</p><p>На выполнение 90 секунд.</p><button onclick="closePanel()">Понятно, прячусь!</button>`);
+ }
+}
+function handleEventLocation(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(eventType==="fire"&&eventStage===0&&floor===-1&&Math.hypot(player.x-w*.5,player.y-85)<110){
+  eventStage=1;showActivityMessage("Ты оделся! Теперь беги к классу во двор на 1 этаже.");return true;
+ }
+ if(eventType==="fire"&&eventStage===1&&floor===1&&Math.hypot(player.x-w*.575,player.y-h*.865)<100){
+  completeSchoolEvent("Ты добрался до места сбора. Класс уже ждёт тебя на улице!");return true;
+ }
+ if(eventType==="collectors"&&floor===2&&Math.hypot(player.x-w*.835,player.y-h*.865)<105){
+  completeSchoolEvent("Ты успел спрятаться в специальной комнате!");return true;
+ }
+ return false;
+}
+function completeSchoolEvent(message){
+ eventType=null;eventStage=0;eventSeconds=0;document.getElementById("eventTag").style.display="none";
+ showActivityMessage("✅ "+message);
+}
+function failSchoolEvent(){
+ eventType=null;eventStage=0;document.getElementById("eventTag").style.display="none";
+ weekGrades.push({subject:"Школьное событие",grade:2});grades.push({subject:"Школьное событие",grade:2});
+ document.getElementById("grade").textContent="Оценки: "+grades.length;
+ showActivityMessage("Событие не выполнено. Получена двойка.");
+}
+function tryEscape(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ if(floor!==1||Math.hypot(player.x-w*.845,player.y-h*.865)>100){
+  openPanel(`<h2>🚪 Выход из школы</h2><p>Подойди к двери рядом с вахтой на 1 этаже.</p><button onclick="closePanel()">Понятно</button>`);return;
+ }
+ if(!guardAway){
+  openPanel(`<h2>👮 Охранник на месте</h2><p>Сейчас выйти незаметно не получится. Во время случайной перемены охранник иногда отходит на минуту.</p><button onclick="closePanel()">Назад</button>`);return;
+ }
+ eventType=null;clearInterval(breakTimer);breakActive=false;
+ document.getElementById("breakActions").style.display="none";document.getElementById("breakBar").style.display="none";
+ openPanel(`<h1>🏃 Секретная концовка!</h1><p>Ты незаметно открыл дверь на вахте и ушёл домой, пока охранник отсутствовал.</p><button onclick="restartGame()">Начать заново</button>`);
+}
+function restartGame(){
+ dayIndex=0;lesson=0;grades=[];weekGrades=[];weekNumber=1;hunger=100;thirst=100;energy=100;
+ floor=1;player={x:50,y:canvas.clientHeight*.55};guardAway=false;eventType=null;pendingEvent=null;active=false;breakActive=false;
+ document.getElementById("day").textContent=days[0];document.getElementById("grade").textContent="Оценки: 0";
+ document.getElementById("eventTag").style.display="none";updateNeeds();closePanel();draw();saveGame();
+}
+function chooseWeeklyEvent(){pendingEvent=Math.random()<0.18?(Math.random()<0.5?"fire":"collectors"):null;}
+function finishWeek(){
+ const fives=weekGrades.filter(g=>g.grade===5).length,twos=weekGrades.filter(g=>g.grade===2).length;
+ let title,desc;
+ if(twos===0){title="🌟 Отличная концовка!";desc=`Ты закончил неделю без единой двойки! Пятёрок: ${fives}.`;}
+ else if(fives>twos){title="🏆 Хорошая концовка!";desc=`Пятёрок больше, чем двоек. Пятёрок: ${fives}, двоек: ${twos}.`;}
+ else{title="📉 Плохая концовка";desc=`Двоек оказалось больше или столько же, сколько пятёрок. Пятёрок: ${fives}, двоек: ${twos}.`;}
+ openPanel(`<h1>${title}</h1><p>${desc}</p><p>Неделя ${weekNumber} завершена.</p><button onclick="startWeekend()">🌤️ Провести выходные</button><button onclick="startNewWeek()">Начать следующую неделю</button>`);
+}
+function startWeekend(){
+ weekendMode=true;weekendDay=0;cityMode=true;floor=0;document.getElementById("floors").style.display="none";
+ document.getElementById("day").textContent="Суббота · выходной";player.x=canvas.clientWidth*.5;player.y=canvas.clientHeight*.82;closePanel();draw();
+ openPanel(`<h2>🌤️ Суббота!</h2><p>Сегодня нет уроков. Отдохни дома, сходи в парк или загляни в магазин.</p><button onclick="closePanel()">Свободный день</button><button onclick="nextWeekendDay()">Перейти к воскресенью</button>`);
+}
+function nextWeekendDay(){
+ if(weekendDay===0){weekendDay=1;document.getElementById("day").textContent="Воскресенье · выходной";openPanel(`<h2>☀️ Воскресенье</h2><p>Последний день отдыха перед новой учебной неделей.</p><button onclick="closePanel()">Продолжить прогулку</button><button onclick="startNewWeek()">Начать новую неделю</button>`);}
+ else startNewWeek();
+}
+function startNewWeek(){
+ weekendMode=false;cityMode=false;document.getElementById("floors").style.display="flex";
+ weekNumber++;dayIndex=0;lesson=0;grades=[];weekGrades=[];hunger=Math.min(100,hunger+20);thirst=Math.min(100,thirst+25);energy=100;
+ guardAway=false;eventType=null;eventStage=0;chooseWeeklyEvent();floor=1;player={x:50,y:canvas.clientHeight*.55};
+ document.getElementById("day").textContent=days[0];document.getElementById("grade").textContent="Оценки: 0";
+ document.getElementById("clock").textContent="08:00";document.getElementById("eventTag").style.display="none";
+ updateNeeds();closePanel();draw();
+}
+
+function finishBreak(){
+ clearInterval(breakTimer);breakActive=false;
+ document.getElementById("breakActions").style.display="none";
+ document.getElementById("breakBar").style.display="none";
+ document.getElementById("activityMsg").style.display="none";
+ if(lesson>=schedule[dayIndex].length){endDay();return;}
+ const subject=schedule[dayIndex][lesson],pos=roomPosition(subject);
+ if(pos&&floor!==pos.floor)changeFloor(pos.floor);
+ draw();
+ openPanel(`<h2>🔔 Перемена закончилась!</h2><p>Следующий урок: <b>${subject}</b></p><button onclick="closePanel()">Идти на урок</button>`);
+}
+function endDay(){
+ active=false;clearInterval(lessonTimer);schoolDays++;saveGame();
+ const list=grades.map(g=>g.subject+": "+g.grade).join("<br>");
+ openPanel(`<h1>Учебный день окончен!</h1><h2>${days[dayIndex]}</h2><p>${list||"Нет оценок"}</p><p>Пора идти домой. Завтра новый учебный день!</p><button onclick="toggleCity();closePanel()">🌆 Погулять по городу</button><button onclick="nextDay()">Перейти к следующему дню</button>`);
+}
+function nextDay(){
+ if(cityMode){cityMode=false;document.getElementById("floors").style.display="flex";}
+ dayIndex++;lesson=0;grades=[];
+ if(dayIndex>=5){dayIndex=0;finishWeek();saveGame();return;}
+ document.getElementById("grade").textContent="Оценки: 0";
+ floor=1;player={x:50,y:canvas.clientHeight*.55};
+ document.getElementById("day").textContent=days[dayIndex];
+ document.getElementById("clock").textContent="08:00";
+ hunger=Math.min(100,hunger+10);thirst=Math.min(100,thirst+10);energy=Math.min(100,energy+25);updateNeeds();
+ closePanel();draw();saveGame();if(schoolDays>0&&schoolDays%10===0)dailySchoolEvent();
+}
+function updateClock(){
+ const total=8*60+lesson*45;
+ document.getElementById("clock").textContent=String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
+}
+setInterval(updateClock,1000);
+setInterval(()=>{
+ if(!breakActive&&!active){
+  hunger=Math.max(0,hunger-1);
+  thirst=Math.max(0,thirst-1);
+  updateNeeds();
+ }
+},60000);
+
+
+function talkToNPC(npc){
+ const options=["Поговорить","Поддержать","Попрощаться"];
+ openPanel(`<h2>🗣️ ${npc.name}</h2><p>${npc.line}</p><p>Уровень дружбы: ${npc.friend}</p><button onclick="npc.friend++;friendship++;reputation=Math.min(100,reputation+2);money+=5;saveGame();closePanel();showActivityMessage('Вы приятно побеседовали. +5 монет, +2 репутации!')">Поговорить (+5 монет)</button><button onclick="npc.friend+=2;friendship+=2;reputation=Math.min(100,reputation+3);saveGame();closePanel();showActivityMessage('Ты поддержал одноклассника. Дружба выросла!')">Поддержать</button><button onclick="closePanel()">Уйти</button>`);
+}
+function showProfile(){openPanel(`<h2>👤 Твой профиль</h2><p>💰 Деньги: <b>${money}</b></p><p>⭐ Репутация: <b>${reputation}/100</b></p><p>🤝 Дружба: <b>${friendship}</b></p><p>📚 Учебная неделя: ${weekNumber}</p><p>🏫 Посещено учебных дней: ${schoolDays}</p><p>🎯 Оценок получено: ${weekGrades.length}</p><button onclick="closePanel()">Закрыть</button>`);}
+function showInventory(){const names={sandwich:"🥪 Бутерброд",water:"💧 Вода",notebook:"📓 Тетрадь"};let html="<h2>🎒 Инвентарь</h2>";Object.keys(names).forEach(k=>html+=`<p>${names[k]}: <b>${inventory[k]||0}</b></p>`);html+=`<button onclick="useItem('sandwich')">Съесть бутерброд</button><button onclick="useItem('water')">Выпить воду</button><button onclick="closePanel()">Закрыть</button>`;openPanel(html);}
+function useItem(k){if(!inventory[k]){showActivityMessage("Такого предмета нет!");return;}inventory[k]--;if(k==="sandwich")hunger=Math.min(100,hunger+35);if(k==="water")thirst=Math.min(100,thirst+40);updateNeeds();saveGame();showInventory();}
+function showShop(){openPanel(`<h2>🛒 Школьный магазин</h2><p>Твои деньги: <b>${money}</b> монет</p><button onclick="buyItem('sandwich',25)">🥪 Бутерброд — 25</button><button onclick="buyItem('water',10)">💧 Вода — 10</button><button onclick="buyItem('notebook',30)">📓 Тетрадь — 30</button><button onclick="buyItem('sandwich',0,true)">🎁 Забрать бесплатную воду дня</button><button onclick="closePanel()">Закрыть</button>`);}
+function buyItem(k,cost,free=false){if(free){if(window.dailyWaterClaimed){showActivityMessage("Бесплатный подарок уже получен сегодня.");return;}window.dailyWaterClaimed=true;k="water";}else{if(money<cost){showActivityMessage("Не хватает монет!");return;}money-=cost;}inventory[k]=(inventory[k]||0)+1;saveGame();showShop();}
+function showClubs(){openPanel(`<h2>⭐ Школьные кружки</h2><p>Выбирай занятие после уроков. Каждое занятие даёт опыт и небольшую награду.</p><button onclick="joinClub('sport', 'Спортивная секция')">⚽ Спорт (+2 опыта, +10 монет)</button><button onclick="joinClub('art','Рисование')">🎨 Рисование (+2 опыта, +10 монет)</button><button onclick="joinClub('science','Научный клуб')">🔬 Научный клуб (+2 опыта, +10 монет)</button><button onclick="joinClub('music','Музыка')">🎵 Музыка (+2 опыта, +10 монет)</button><p class="small">Спорт: ${clubPoints.sport} · Арт: ${clubPoints.art} · Наука: ${clubPoints.science} · Музыка: ${clubPoints.music}</p><button onclick="closePanel()">Закрыть</button>`);}
+function joinClub(k,name){if(energy<10){showActivityMessage("Слишком мало энергии. Отдохни!");return;}clubPoints[k]+=2;energy=Math.max(0,energy-10);money+=10;reputation=Math.min(100,reputation+1);updateNeeds();saveGame();showClubs();}
+function toggleCity(){if(active||breakActive){showActivityMessage("Сначала закончи урок или перемену.");return;}cityMode=!cityMode;if(cityMode){floor=0;player.x=canvas.clientWidth*.5;player.y=canvas.clientHeight*.82;document.getElementById("floors").style.display="none";showActivityMessage("Ты вышел в город. Подойди к зданию и нажми «Действие».");}else{floor=1;player.x=canvas.clientWidth*.5;player.y=canvas.clientHeight*.55;document.getElementById("floors").style.display="flex";}draw();}
+function interactCity(){const w=canvas.clientWidth,h=canvas.clientHeight;const spots=[{id:"home",x:w*.16,y:h*.58},{id:"shop",x:w*.49,y:h*.58},{id:"park",x:w*.82,y:h*.58}];const a=spots.find(s=>Math.hypot(player.x-s.x,player.y-s.y)<85);if(!a){openPanel('<h2>🌆 Город</h2><p>Подойди к дому, магазину или парку, чтобы взаимодействовать.</p><button onclick="closePanel()">Понятно</button>');return;}if(a.id==="home"){openPanel(`<h2>🏠 Дом</h2><p>Ты немного отдохнул дома. Энергия восстановлена.</p><button onclick="energy=100;hunger=Math.min(100,hunger+10);thirst=Math.min(100,thirst+10);updateNeeds();saveGame();closePanel()">Отдохнуть</button><button onclick="closePanel()">Выйти</button>`);}if(a.id==="shop")showShop();if(a.id==="park"){openPanel(`<h2>🌳 Парк</h2><p>Тихое место, чтобы восстановить силы и встретить знакомых.</p><button onclick="energy=Math.min(100,energy+25);friendship++;reputation=Math.min(100,reputation+1);updateNeeds();saveGame();closePanel();showActivityMessage('Прогулка удалась! +25 энергии.')">Прогуляться</button><button onclick="closePanel()">Уйти</button>`);}}
+function dailySchoolEvent(){const events=[{title:"🎉 День школьной ярмарки",desc:"Помоги организовать ярмарку и получи 20 монет.",reward:20},{title:"📚 Неделя чтения",desc:"Почитай книгу — репутация вырастет на 3.",reward:3},{title:"⚽ Турнир между классами",desc:"Прими участие в спортивном событии и получи 15 монет.",reward:15},{title:"🎨 Выставка работ",desc:"Покажи творческую работу и получи 2 очка кружка рисования.",reward:2}];const e=events[Math.floor(Math.random()*events.length)];openPanel(`<h2>${e.title}</h2><p>${e.desc}</p><button onclick="money+=${e.reward===3||e.reward===2?0:e.reward};reputation=Math.min(100,reputation+${e.reward===3?3:1});clubPoints.art+=${e.reward===2?2:0};saveGame();closePanel();showActivityMessage('Событие завершено! Награда получена.')">Участвовать</button><button onclick="closePanel()">Пропустить</button>`);}
+
+document.getElementById("day").textContent=days[dayIndex]||days[0];
+chooseWeeklyEvent();
+updateNeeds();
+
+
+// Автосохранение прогресса и корректное обновление при повороте экрана
+setInterval(saveGame,15000);
+window.addEventListener("pagehide",saveGame);
+
+// ===== SCHOOL SIMULATOR 0.7: LIFE UPDATE =====
+let phoneOpen=false, suspicion=0, wardrobe={outfit:"Повседневная форма"}, roomStyle="Уютная комната", phoneMessages=0;
+const oldStartLesson=startLesson, oldStartCheating=startCheating, oldShowQuestion=showQuestion, oldAnswerQuestion=answerQuestion, oldInteractCity=interactCity;
+function shuffled(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function makeDailyQuestions(subject){
+ let pool=[...(questions[subject]||[])];
+ if(subject==="Алгебра"){
+  for(let k=0;k<5;k++){const a=2+Math.floor(Math.random()*18),b=2+Math.floor(Math.random()*12),ans=a+b;pool.push([`Реши: ${a} + ${b}`,String(ans),String(ans+1),String(ans-1),0]);}
+  for(let k=0;k<4;k++){const a=2+Math.floor(Math.random()*9),b=2+Math.floor(Math.random()*9),ans=a*b;pool.push([`Сколько будет ${a} × ${b}?`,String(ans),String(ans+a),String(ans-b),0]);}
+ }
+ if(subject==="Геометрия") pool.push(["Сколько градусов в развёрнутом угле?","180","90","360",0],["Сколько диагоналей у квадрата?","2","1","4",0]);
+ if(subject==="Информатика") pool.push(["Как называется главная плата компьютера?","Материнская плата","Видеокарта","Клавиатура",0],["Что хранит файлы надолго?","Накопитель","Оперативная память","Процессор",0]);
+ if(subject==="Английский язык") pool.push(["Как переводится Book?","Книга","Стол","Окно",0],["Как переводится Sun?","Солнце","Луна","Звезда",0]);
+ if(subject==="География") pool.push(["Самый большой материк?","Евразия","Африка","Антарктида",0],["Столица Франции?","Париж","Лион","Марсель",0]);
+ return shuffled(pool).slice(0,3).map(q=>{const opts=shuffled(q.slice(1,4).map((v,i)=>({v,ok:i===q[4]})));return [q[0],opts[0].v,opts[1].v,opts[2].v,opts.findIndex(x=>x.ok)];});
+}
+function startLesson(subject){
+ currentSubject=subject;active=true;remaining=600;questionIndex=0;phoneOpen=false;suspicion=0;
+ currentQuestions=makeDailyQuestions(subject);
+ openPanel(`<h2>${subject}</h2><p>У тебя 10 минут реального времени. Сегодняшние вопросы выбраны случайно!</p><p>В каждом уроке — новый набор заданий.</p><h3 id="timer">10:00</h3><button onclick="beginQuestions()">Начать задание</button><button id="cheatButton" style="display:inline-block" onclick="startCheating()">📱 Списать с телефона</button>`);
+ lessonTimer=setInterval(()=>{if(!active)return;remaining--;const t=document.getElementById("timer");if(t)t.textContent=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");if(remaining<=0)finishLesson(false);},1000);
+}
+function showQuestion(){
+ if(!active)return;if(questionIndex>=currentQuestions.length){finishLesson(true);return;}
+ const q=currentQuestions[questionIndex];let html=`<h2>Задание ${questionIndex+1}/3</h2><p>${q[0]}</p><p class="small">Осталось: ${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,"0")}</p>`;
+ for(let i=1;i<=3;i++)html+=`<button class="answer" onclick="answerQuestion(${i-1})">${q[i]}</button>`;
+ html+=`<button id="cheatButton" style="display:inline-block;background:#7252a3" onclick="startCheating()">📱 Открыть телефон (ГДЗ)</button><div id="cheatProgressWrap" style="display:none;background:#18212d;border-radius:9px;padding:8px;margin:10px 0"><p>Ищем ответ в ГДЗ…</p><div style="background:#394454;border-radius:8px"><div id="cheatProgress" style="height:12px;width:0%;background:#69d69a;border-radius:8px"></div></div><p id="cheatPercent">0%</p><p id="suspicionInline">Подозрение: 0%</p><button onclick="hidePhone()">📵 Убрать телефон</button></div>`;
+ win.innerHTML=html;
+}
+function startCheating(){if(!active||phoneOpen)return;phoneOpen=true;cheating=true;cheatSeconds=0;suspicion=0;const b=document.getElementById("cheatButton"),w=document.getElementById("cheatProgressWrap"),hud=document.getElementById("phoneSuspicion");if(b)b.style.display="none";if(w)w.style.display="block";if(hud)hud.style.display="block";
+ clearInterval(cheatTimer);cheatTimer=setInterval(()=>{if(!active||!phoneOpen){clearInterval(cheatTimer);return;}cheatSeconds++;suspicion=Math.min(100,suspicion+4+Math.random()*4);const pct=Math.min(100,cheatSeconds*5),bar=document.getElementById("cheatProgress"),label=document.getElementById("cheatPercent"),fill=document.getElementById("suspicionFill"),st=document.getElementById("suspicionText"),si=document.getElementById("suspicionInline");if(bar)bar.style.width=pct+"%";if(label)label.textContent=pct+"%";if(fill)fill.style.width=suspicion+"%";if(st)st.textContent=Math.round(suspicion)+"%";if(si)si.textContent="Подозрение: "+Math.round(suspicion)+"%";if(suspicion>=100){hidePhone(true);finishLesson(false,true);return;}if(cheatSeconds>=20){hidePhone(true);questionIndex=currentQuestions.length;finishLesson(true);}},1000);
+}
+function hidePhone(quiet=false){phoneOpen=false;cheating=false;clearInterval(cheatTimer);suspicion=0;const hud=document.getElementById("phoneSuspicion");if(hud)hud.style.display="none";if(!quiet&&active){const b=document.getElementById("cheatButton"),w=document.getElementById("cheatProgressWrap");if(b)b.style.display="inline-block";if(w)w.style.display="none";showActivityMessage("Телефон убран. Подозрение сброшено до 0%!");}}
+function answerQuestion(n){if(!active)return;if(n!==currentQuestions[questionIndex][4]){openPanel(`<h2>Неверный ответ!</h2><p>Попробуй ещё раз.</p><button onclick="showQuestion()">Продолжить</button>`);return;}questionIndex++;showQuestion();}
+function showPhone(){openPanel(`<h2>📱 Телефон</h2><p>Сообщения от одноклассников: <b>${phoneMessages}</b></p><p>Новые сообщения появляются после школьных событий и разговоров.</p><button onclick="phoneMessages++;reputation=Math.min(100,reputation+1);saveGame();showPhone()">💬 Ответить в общий чат (+1 репутация)</button><button onclick="showSchedule()">📅 Посмотреть расписание</button><button onclick="closePanel()">Убрать телефон</button>`);}
+function showEvents(){openPanel(`<h2>🎭 Школьная жизнь</h2><p>В течение недели могут проходить ярмарки, турниры, выставки, экскурсии и школьные дискотеки.</p><button onclick="money+=15;friendship++;reputation=Math.min(100,reputation+2);saveGame();closePanel();showActivityMessage('Ты помог подготовить школьное мероприятие: +15 монет!')">🎉 Помочь с мероприятием (+15 монет)</button><button onclick="closePanel()">Закрыть</button>`);}
+function showWardrobe(){openPanel(`<h2>👕 Гардероб</h2><p>Текущая одежда: ${wardrobe.outfit}</p><p>Деньги: ${money}</p><button onclick="buyOutfit('Спортивный стиль',35)">Спортивный стиль — 35</button><button onclick="buyOutfit('Праздничная одежда',60)">Праздничная одежда — 60</button><button onclick="buyOutfit('Классическая форма',20)">Классическая форма — 20</button><button onclick="closePanel()">Закрыть</button>`);}
+function buyOutfit(name,cost){if(money<cost){showActivityMessage('Не хватает монет!');return;}money-=cost;wardrobe.outfit=name;saveGame();showWardrobe();}
+function decorateRoom(){const styles=['Уютная комната','Комната геймера','Минималистичная комната','Комната спортсмена'];const next=styles[(styles.indexOf(roomStyle)+1)%styles.length];roomStyle=next;saveGame();openPanel(`<h2>🛏️ Моя комната</h2><p>Оформление: <b>${roomStyle}</b></p><p>Выбирай стиль комнаты и отдыхай дома.</p><button onclick="energy=100;hunger=Math.min(100,hunger+15);thirst=Math.min(100,thirst+15);updateNeeds();saveGame();closePanel();showActivityMessage('Ты отдохнул дома!')">Отдохнуть</button><button onclick="decorateRoom()">Сменить оформление</button><button onclick="closePanel()">Выйти</button>`);}
+function interactCity(){const w=canvas.clientWidth,h=canvas.clientHeight;const spots=[{id:'home',x:w*.16,y:h*.58},{id:'shop',x:w*.49,y:h*.58},{id:'park',x:w*.82,y:h*.58},{id:'sports',x:w*.16,y:h*.28},{id:'library',x:w*.82,y:h*.28}];const a=spots.find(s=>Math.hypot(player.x-s.x,player.y-s.y)<90);if(!a){openPanel('<h2>🌆 Город</h2><p>Здесь есть дом, магазин, парк, спортцентр и библиотека. Подойди к нужному месту и нажми «Действие».</p><button onclick="closePanel()">Понятно</button>');return;}if(a.id==='home'){decorateRoom();return;}if(a.id==='shop'){openPanel(`<h2>🛍️ Магазин одежды</h2><p>Монеты: ${money}</p><button onclick="showWardrobe()">👕 Примерить одежду</button><button onclick="buyItem('sandwich',25)">🥪 Бутерброд — 25</button><button onclick="buyItem('water',10)">💧 Вода — 10</button><button onclick="closePanel()">Выйти</button>`);return;}if(a.id==='park'){openPanel(`<h2>🌳 Парк</h2><p>Отдохни, прогуляйся и пообщайся с горожанами.</p><button onclick="energy=Math.min(100,energy+25);friendship++;reputation=Math.min(100,reputation+1);updateNeeds();saveGame();closePanel();showActivityMessage('Прогулка удалась! +25 энергии.')">Прогуляться</button><button onclick="closePanel()">Уйти</button>`);return;}if(a.id==='sports'){openPanel(`<h2>🏟️ Спортцентр</h2><p>Здесь проходят соревнования и тренировки.</p><button onclick="if(energy>=15){energy-=15;money+=20;reputation=Math.min(100,reputation+2);updateNeeds();saveGame();closePanel();showActivityMessage('Тренировка завершена: +20 монет!')}else showActivityMessage('Нужно больше энергии!')">Принять участие (+20 монет)</button><button onclick="closePanel()">Выйти</button>`);return;}if(a.id==='library'){openPanel(`<h2>📚 Библиотека</h2><p>Спокойное место для чтения и подготовки.</p><button onclick="energy=Math.min(100,energy+8);reputation=Math.min(100,reputation+2);money+=5;saveGame();closePanel();showActivityMessage('Ты позанимался в библиотеке: +5 монет и репутация!')">Почитать</button><button onclick="closePanel()">Выйти</button>`);}}
+// Дополнительные кнопки интерфейса
+const wardrobeBtn=document.createElement('button');wardrobeBtn.textContent='👕 Одежда';wardrobeBtn.onclick=showWardrobe;document.getElementById('extraActions').appendChild(wardrobeBtn);
+// Переходы между днями обрабатываются одной функцией nextDay.
+
+
+
+// =============== SCHOOL SIMULATOR 0.8: BIG LIFE UPDATE ===============
+let playerXP=0,playerLevel=1,unlockedAchievements=[],storyClues=0,storyFinished=false;
+let dailyQuest={type:"lessons",title:"Посети три урока",target:3,progress:0,reward:35,done:false};
+let stats08={lessons:0,talks:0,cityPlaces:[],clubs:0};
+const achievementCatalog=[
+{id:"first_lesson",name:"Первый звонок",desc:"Заверши первый урок",reward:20},
+{id:"five_lessons",name:"Привычка к учёбе",desc:"Заверши 5 уроков",reward:35},
+{id:"ten_lessons",name:"Школьная легенда",desc:"Заверши 10 уроков",reward:60},
+{id:"social",name:"Душа компании",desc:"Поговори с учениками 5 раз",reward:35},
+{id:"club",name:"После звонка",desc:"Посети школьный кружок",reward:25},
+{id:"city",name:"Исследователь",desc:"Посети все места города",reward:50},
+{id:"story",name:"Тайна раскрыта",desc:"Раскрой секрет старого кабинета",reward:100}
+];
+function addXP(n){playerXP+=n;while(playerXP>=playerLevel*100){playerXP-=playerLevel*100;playerLevel++;money+=20;showActivityMessage("🎉 Новый уровень "+playerLevel+"! +20 монет.");}saveGame();}
+function unlockAchievement(id){
+ if(unlockedAchievements.includes(id))return;
+ const a=achievementCatalog.find(x=>x.id===id);if(!a)return;
+ unlockedAchievements.push(id);money+=a.reward;addXP(15);
+ showActivityMessage("🏆 "+a.name+"! +"+a.reward+" монет");saveGame();
+}
+function checkAchievements08(){
+ if(stats08.lessons>=1)unlockAchievement("first_lesson");
+ if(stats08.lessons>=5)unlockAchievement("five_lessons");
+ if(stats08.lessons>=10)unlockAchievement("ten_lessons");
+ if(stats08.talks>=5)unlockAchievement("social");
+ if(stats08.clubs>=1)unlockAchievement("club");
+ if(stats08.cityPlaces.length>=5)unlockAchievement("city");
+ if(storyFinished)unlockAchievement("story");
+}
+function makeDailyQuest(){
+ const pool=[
+ {type:"lessons",title:"Посети три урока",target:3,reward:35},
+ {type:"talks",title:"Поговори с двумя учениками",target:2,reward:30},
+ {type:"club",title:"Посети школьный кружок",target:1,reward:40},
+ {type:"city",title:"Исследуй одно место в городе",target:1,reward:30}
+ ];
+ dailyQuest={...pool[Math.floor(Math.random()*pool.length)],progress:0,done:false};saveGame();
+}
+function progressQuest(type,n=1){
+ if(!dailyQuest||dailyQuest.done||dailyQuest.type!==type)return;
+ dailyQuest.progress=Math.min(dailyQuest.target,dailyQuest.progress+n);
+ if(dailyQuest.progress>=dailyQuest.target){dailyQuest.done=true;money+=dailyQuest.reward;addXP(25);showActivityMessage("📜 Задание выполнено! +"+dailyQuest.reward+" монет и +25 опыта.");}
+ saveGame();
+}
+function showQuests(){
+ const q=dailyQuest;
+ openPanel(`<h2>📜 Журнал заданий</h2><h3>Задание дня</h3><p>${q.title}</p><p>Прогресс: ${q.progress}/${q.target}</p><p>Награда: ${q.reward} монет</p><p>${q.done?"✅ Выполнено":"⏳ В процессе"}</p><hr><h3>🔍 Тайна старого кабинета</h3><p>${storyFinished?"Тайна раскрыта!":("Найдено улик: "+[1,2,4].filter(k=>storyClues&k).length+"/3")}</p><p class="small">Поговори с Даней, найди запись в библиотеке и осмотри шкафчики в подвале.</p><button onclick="closePanel()">Закрыть</button>`);
+}
+function showAchievements(){
+ const rows=achievementCatalog.map(a=>`<p style="text-align:left">${unlockedAchievements.includes(a.id)?"🏆":"🔒"} <b>${a.name}</b><br><span class="small">${a.desc} · ${a.reward} монет</span></p>`).join("");
+ openPanel(`<h2>🏆 Достижения</h2><p>Открыто: ${unlockedAchievements.length}/${achievementCatalog.length}</p>${rows}<button onclick="closePanel()">Закрыть</button>`);
+}
+function storyClue(kind){
+ if(storyFinished)return;
+ const key={npc:1,library:2,basement:4}[kind]||0;
+ if(key&&!(storyClues&key)){
+  storyClues|=key;showActivityMessage("🔎 Найдена улика! "+[1,2,4].filter(k=>storyClues&k).length+"/3");
+  if((storyClues&7)===7){storyFinished=true;money+=100;reputation=Math.min(100,reputation+10);addXP(60);showActivityMessage("🗝️ Тайна раскрыта! +100 монет и +10 репутации.");unlockAchievement("story");}
+  saveGame();
+ }
+}
+function markCityPlace(id){if(!stats08.cityPlaces.includes(id))stats08.cityPlaces.push(id);progressQuest("city");checkAchievements08();saveGame();}
+function showProfile08(){
+ openPanel(`<h2>👤 Профиль ученика</h2><p>⭐ Уровень: <b>${playerLevel}</b></p><p>Опыт: ${playerXP}/${playerLevel*100}</p><p>💰 Деньги: <b>${money}</b></p><p>⭐ Репутация: <b>${reputation}/100</b></p><p>🤝 Дружба: <b>${friendship}</b></p><p>📚 Неделя: ${weekNumber}</p><p>🏫 Посещено дней: ${schoolDays}</p><p>📖 Завершено уроков: ${stats08.lessons}</p><p>🏆 Достижения: ${unlockedAchievements.length}/${achievementCatalog.length}</p><button onclick="closePanel()">Закрыть</button>`);
+}
+const saveGameBase08=saveGame;
+saveGame=function(){
+ saveGameBase08();
+ try{
+  const d=JSON.parse(localStorage.getItem("schoolSimulator05")||"{}");
+  Object.assign(d,{playerXP,playerLevel,unlockedAchievements,storyClues,storyFinished,dailyQuest,stats08,wardrobe,roomStyle,phoneMessages});
+  localStorage.setItem("schoolSimulator05",JSON.stringify(d));
+ }catch(e){}
+};
+try{
+ const d=JSON.parse(localStorage.getItem("schoolSimulator05")||"null");
+ if(d){playerXP=Number(d.playerXP||0);playerLevel=Number(d.playerLevel||1);unlockedAchievements=d.unlockedAchievements||[];storyClues=Number(d.storyClues||0);storyFinished=!!d.storyFinished;dailyQuest=d.dailyQuest||dailyQuest;stats08=d.stats08||stats08;if(d.wardrobe)wardrobe=d.wardrobe;if(d.roomStyle)roomStyle=d.roomStyle;phoneMessages=Number(d.phoneMessages||0);}
+}catch(e){}
+const profileBtn08=document.querySelector('#extraActions button[onclick="showProfile()"]');
+if(profileBtn08)profileBtn08.onclick=showProfile08;
+
+const finishLessonBase08=finishLesson;
+finishLesson=function(success,caught=false){
+ const oldLesson=lesson;finishLessonBase08(success,caught);
+ if(!active&&lesson>oldLesson){stats08.lessons++;addXP(success&&!caught?20:8);progressQuest("lessons");checkAchievements08();}
+};
+const talkToNPCBase08=talkToNPC;
+talkToNPC=function(npc){
+ storyClue("npc");stats08.talks++;progressQuest("talks");
+ const old=npc.line;const lines=["Слышал, в старом крыле есть закрытый кабинет...","После уроков загляни в библиотеку.","На доске объявлений появилось что-то странное.","Кажется, Даня знает школьную тайну..."];
+ npc.line=lines[Math.floor(Math.random()*lines.length)];talkToNPCBase08(npc);npc.line=old;checkAchievements08();
+};
+const joinClubBase08=joinClub;
+joinClub=function(k,name){joinClubBase08(k,name);stats08.clubs++;progressQuest("club");checkAchievements08();};
+const interactCityBase08=interactCity;
+interactCity=function(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ const spots=[{id:"home",x:w*.16,y:h*.58},{id:"shop",x:w*.49,y:h*.58},{id:"park",x:w*.82,y:h*.58},{id:"sports",x:w*.16,y:h*.28},{id:"library",x:w*.82,y:h*.28}];
+ const a=spots.find(s=>Math.hypot(player.x-s.x,player.y-s.y)<90);
+ if(a){markCityPlace(a.id);if(a.id==="library")storyClue("library");}
+ interactCityBase08();
+};
+const interactBase08=interact;
+interact=function(){if(!cityMode&&floor===-1&&Math.hypot(player.x-canvas.clientWidth*.5,player.y-85)<110)storyClue("basement");interactBase08();};
+
+const drawCityBase08=drawCity;
+drawCity=function(w,h){
+ drawCityBase08(w,h);
+ [{x:w*.16,y:h*.28,label:"🏟️ СПОРТЦЕНТР",color:"#527b9c"},{x:w*.82,y:h*.28,label:"📚 БИБЛИОТЕКА",color:"#9a8055"}].forEach(a=>{
+  ctx.fillStyle="#00000030";ctx.fillRect(a.x-w*.095+4,a.y-25,w*.19,55);
+  ctx.fillStyle=a.color;ctx.fillRect(a.x-w*.095,a.y-29,w*.19,55);
+  ctx.fillStyle="#d9e6e9";ctx.fillRect(a.x-9,a.y-18,18,17);
+  ctx.fillStyle="#fff";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText(a.label,a.x,a.y+39);
+ });
+ ctx.textAlign="left";
+};
+if(!dailyQuest||!dailyQuest.title)makeDailyQuest();
+const nextDayBase08=nextDay;
+nextDay=function(){nextDayBase08();if(dayIndex<5&&!weekendMode)makeDailyQuest();};
+
+</script>
+</body>
+</html>
